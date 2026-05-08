@@ -1,0 +1,26 @@
+{
+    "manifest_version": 3,
+    "name": "Relay Receiver",
+    "version": "1.0.0",
+    "description": "Receive and open links instantly from your other devices.",
+    "permissions": [
+        "storage",
+        "tabs",
+        "notifications"
+    ],
+    "host_permissions": [
+        "http://localhost:8000/*"
+    ],
+    "action": {
+        "default_popup": "./popup/popup.html",
+        "default_icon": {
+            "48": "./icons/relay.png"
+        }
+    },
+    "background": {
+        "service_worker": "./background.js"
+    },
+    "icons": {
+        "48": "./icons/relay.png"
+    }
+}

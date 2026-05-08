@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { width: 250px; padding: 15px; font-family: sans-serif; }
+        input { width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background: #000; color: #fff; border: none; cursor: pointer; }
+        #error { color: red; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h3>Pair with Relay</h3>
+    <input type="text" id="pairing-code" placeholder="6-digit code">
+    <input type="text" id="nickname" placeholder="Device Nickname (e.g. Laptop)">
+    <button id="pair-btn">Link Device</button>
+    <p id="error"></p>
+    <script src="popup.js"></script>
+</body>
+</html>
