@@ -4,8 +4,8 @@ document.getElementById('pair-btn').addEventListener('click', async () => {
     const code = document.getElementById('pairing-code').value
     const nickname = document.getElementById('nickname').value || 'My Browser'
 
-    const browser = platform.name
-    const os = platform.os
+    const browser = platform?.name || navigator.userAgent || 'Unknown Browser'
+    const os = platform?.os?.toString() || navigator.platform || 'Unknown OS'
 
     try {
         const response = await fetch(`${API_URL}/pairing/claim`, {
