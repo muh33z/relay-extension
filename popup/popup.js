@@ -1,5 +1,3 @@
-import platform from './platform.js'
-
 const API_URL = 'http://localhost:8000/api'
 
 document.getElementById('pair-btn').addEventListener('click', async () => {
