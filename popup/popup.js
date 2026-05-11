@@ -1,4 +1,4 @@
-import platform from 'platform'
+import platform from './platform.js'
 
 const API_URL = 'http://localhost:8000/api'
 
