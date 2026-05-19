@@ -1,70 +1,34 @@
-const API_URL = 'http://localhost:8000/api'
+let eventSource = null
 
-chrome.runtime.onInstalled.addListener(() => {
-    console.log("Relay Engine Initialized.")
+function connectToRelayStream() {
+    chrome.storage.local.get(['device_secret', 'paired'], (data) => {
+        if (!data.device_secret || !data.paired) return
 
-    chrome.alarms.create('heartbeat', { periodInMinutes: 1 })
-
-    chrome.alarms.create('poll_links', { periodInMinutes: 0.1 })
-})
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === 'heartbeat') {
-        sendHeartbeat()
-    } else if (alarm.name === 'poll_links') {
-        checkForLinks()
-    }
-})
-
-async function sendHeartbeat() {
-    const data = await chrome.storage.local.get(['device_secret', 'paired'])
-    if (!data.device_secret || !data.paired) {
-        console.log("Heartbeat skipped: Device not paired yet.")
-        return
-    }
-
-    try {
-        const response = await fetch(`${API_URL}/devices/me/heartbeat`, {
-            method: 'PATCH',
-            headers: {
-                'X-Relay-Secret': data.device_secret,
-                'Content-Type': 'application/json'
-            }
-        })
-
-        if (response.status === 401) {
-            console.warn("Device secret invalid. Unpairing.")
-            chrome.storage.local.clear()
-        } else {
-            console.log("Heartbeat sent successfully")
+        if (eventSource) {
+            eventSource.close()
         }
-    } catch (err) {
-        console.error("Heartbeat failed to reach server:", err)
-    }
-}
 
-async function checkForLinks() {
-    const data = await chrome.storage.local.get(['device_secret', 'paired'])
-    if (!data.device_secret || !data.paired) return
+        eventSource = new EventSource(`http://localhost:8000/api/links/stream?secret=${data.device_secret}`)
 
-    try {
-        const response = await fetch(`${API_URL}/links/pending`, {
-            headers: { 'X-Relay-Secret': data.device_secret }
-        })
+        eventSource.addEventListener('new_link', (event) => {
+            const link = JSON.parse(event.data)
 
-        if (!response.ok) return
-
-        const links = await response.json()
-
-        for (const link of links) {
             chrome.tabs.create({ url: link.url })
 
-            fetch(`${API_URL}/links/${link.id}/opened`, {
+            fetch(`http://localhost:8000/api/links/${link.id}/opened`, {
                 method: 'PATCH',
                 headers: { 'X-Relay-Secret': data.device_secret }
             })
+        })
+
+        eventSource.onerror = (err) => {
+            console.error("Stream disconnected. Reconnecting in 5s...", err)
+            eventSource.close()
+            setTimeout(connectToRelayStream, 5000)
         }
-    } catch (err) {
-        console.error("Link poll failed", err)
-    }
+    })
 }
+
+chrome.runtime.onStartup.addListener(connectToRelayStream)
+chrome.runtime.onInstalled.addListener(connectToRelayStream)
+connectToRelayStream()
