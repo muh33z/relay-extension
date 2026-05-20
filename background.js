@@ -1,5 +1,6 @@
 let eventSource = null
 let reconnectTimeout = null
+const BASE_URL = "https://relay-api-r6yh.onrender.com"
 
 function connectToRelayStream() {
     chrome.storage.local.get(['device_secret', 'paired'], (data) => {
@@ -17,7 +18,7 @@ function connectToRelayStream() {
         }
 
         console.log('Initiating persistent link stream channel...')
-        eventSource = new EventSource(`http://localhost:8000/api/links/stream?secret=${data.device_secret}`)
+        eventSource = new EventSource(`${BASE_URL}/api/links/stream?secret=${data.device_secret}`)
 
         eventSource.addEventListener('new_link', (event) => {
             const link = JSON.parse(event.data)
@@ -25,7 +26,7 @@ function connectToRelayStream() {
 
             chrome.tabs.create({ url: link.url })
 
-            fetch(`http://localhost:8000/api/links/${link.id}/opened`, {
+            fetch(`${BASE_URL}/api/links/${link.id}/opened`, {
                 method: 'PATCH',
                 headers: { 'X-Relay-Secret': data.device_secret }
             }).catch(err => console.error('Failed to mark link as opened:', err))
