@@ -24,8 +24,8 @@ document.getElementById('pair-btn').addEventListener('click', async () => {
             paired: true,
             username: data.username
         }, () => {
-            // Tell the offscreen document to start the SSE stream now
-            chrome.runtime.sendMessage({ type: 'RELAY_START_STREAM' })
+            // Tell the background worker to start the SSE stream
+            chrome.runtime.sendMessage({ type: 'RELAY_PAIRED' })
             alert(`Linked to ${data.username}`)
             window.close()
         })
