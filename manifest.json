@@ -10,7 +10,8 @@
         "alarms"
     ],
     "host_permissions": [
-        "http://localhost:8000/*"
+        "http://localhost:8000/*",
+        "https://relay-api-r6yh.onrender.com/*"
     ],
     "action": {
         "default_popup": "./popup/popup.html",
