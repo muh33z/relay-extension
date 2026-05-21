@@ -1,47 +1,31 @@
-let eventSource = null
-let reconnectTimeout = null
-const BASE_URL = "https://relay-api-r6yh.onrender.com"
+// background.js — Lightweight manager
+// This service worker can sleep freely. Its only jobs:
+// 1. Ensure the offscreen document is running when Chrome starts
+// 2. Listen for RELAY_INCOMING_LINK messages and open tabs
 
-function connectToRelayStream() {
-    chrome.storage.local.get(['device_secret', 'paired'], (data) => {
-        if (!data.device_secret || !data.paired) {
-            console.log('Stream setup aborted: Extension not paired yet')
-            return
-        }
+async function setupOffscreenDocument() {
+    // Check if the offscreen document already exists
+    const existingContexts = await chrome.runtime.getContexts({
+        contextTypes: ['OFFSCREEN_DOCUMENT'],
+        documentUrls: [chrome.runtime.getURL('offscreen.html')]
+    })
 
-        // cleanup any existing connection artifacts
-        if (eventSource) {
-            eventSource.close()
-        }
-        if (reconnectTimeout) {
-            clearTimeout(reconnectTimeout)
-        }
+    if (existingContexts.length > 0) return
 
-        console.log('Initiating persistent link stream channel...')
-        eventSource = new EventSource(`${BASE_URL}/api/links/stream?secret=${data.device_secret}`)
-
-        eventSource.addEventListener('new_link', (event) => {
-            const link = JSON.parse(event.data)
-            console.log('Relay caught incoming link destination:', link.url)
-
-            chrome.tabs.create({ url: link.url })
-
-            fetch(`${BASE_URL}/api/links/${link.id}/opened`, {
-                method: 'PATCH',
-                headers: { 'X-Relay-Secret': data.device_secret }
-            }).catch(err => console.error('Failed to mark link as opened:', err))
-        })
-
-        eventSource.onerror = (err) => {
-            console.warn('Relay stream dropped unexpectedly. Healing connection in 5s...')
-            eventSource.close()
-            reconnectTimeout = setTimeout(connectToRelayStream, 5000)
-        }
+    await chrome.offscreen.createDocument({
+        url: 'offscreen.html',
+        reasons: ['BLOBS'],
+        justification: 'Maintain a persistent SSE connection to the Relay server'
     })
 }
 
-chrome.runtime.onStartup.addListener(connectToRelayStream)
-chrome.runtime.onInstalled.addListener(connectToRelayStream)
+// Boot the offscreen document when Chrome starts or extension is installed/updated
+chrome.runtime.onStartup.addListener(setupOffscreenDocument)
+chrome.runtime.onInstalled.addListener(setupOffscreenDocument)
 
-connectToRelayStream()
-
+// Listen for incoming links from the offscreen document
+chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === 'RELAY_INCOMING_LINK' && message.link?.url) {
+        chrome.tabs.create({ url: message.link.url })
+    }
+})

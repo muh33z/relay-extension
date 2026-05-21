@@ -6,8 +6,7 @@
     "permissions": [
         "storage",
         "tabs",
-        "notifications",
-        "alarms"
+        "offscreen"
     ],
     "host_permissions": [
         "http://localhost:8000/*",
