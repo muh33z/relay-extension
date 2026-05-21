@@ -49,7 +49,12 @@ function connectStream(config) {
     })
 
     eventSource.onerror = () => {
-        console.warn('[Offscreen] Stream dropped. Reconnecting in 5s...')
+        const wasConnected = eventSource.readyState === EventSource.CLOSED
+        if (wasConnected) {
+            console.warn('[Offscreen] Stream connection was lost. Reconnecting in 5s...')
+        } else {
+            console.warn('[Offscreen] Failed to reach server (is it asleep or unreachable?). Retrying in 5s...')
+        }
         if (eventSource) {
             eventSource.close()
             eventSource = null
