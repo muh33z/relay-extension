@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:8000/api'
+const API_URL = 'https://relay-api-r6yh.onrender.com/api'
 
 document.getElementById('pair-btn').addEventListener('click', async () => {
     const code = document.getElementById('pairing-code').value
